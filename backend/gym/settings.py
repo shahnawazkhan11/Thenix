@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     "markdown",
     "django_seed",
     "stats",
+    "metamorphosis",
     # "workouts",
 ]
 
@@ -175,6 +176,11 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.1/howto/static-files/
 
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# Media files (User uploaded content)
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
@@ -186,7 +192,7 @@ JAZZMIN_SETTINGS = {
     "site_header": "Fitness Tracker",
     "site_brand": "Fitness Admin",
     "welcome_sign": "Welcome to the Fitness Tracker Admin Portal",
-    "search_model": ["exercises.Exercise", "exercises.Template"],
+    "search_model": ["exercises.Exercise", "exercises.Template", "metamorphosis.Image"],
     "topmenu_links": [
         {"name": "Home", "url": "admin:index"},
     ],
@@ -194,12 +200,16 @@ JAZZMIN_SETTINGS = {
     "navigation_expanded": True,
     "hide_apps": [],
     "hide_models": [],
-    "order_with_respect_to": ["exercises"],
+    "order_with_respect_to": ["exercises", "metamorphosis"],
     "icons": {
         "exercises.Exercise": "fas fa-dumbbell",
         "exercises.Template": "fas fa-clipboard-list",
         "exercises.Session": "fas fa-calendar-check",
         "exercises.Set": "fas fa-layer-group",
+        "metamorphosis.Image": "fas fa-image",
+        "metamorphosis.ImageCategory": "fas fa-folder",
+        "metamorphosis.ImageTag": "fas fa-tags",
+        "metamorphosis.ImageLike": "fas fa-heart",
     },
     "default_icon_parents": "fas fa-chevron-circle-right",
     "default_icon_children": "fas fa-circle",
