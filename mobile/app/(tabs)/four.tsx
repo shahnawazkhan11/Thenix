@@ -1,200 +1,41 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, TextInput, ScrollView, Alert } from 'react-native';
+// src/screens/WorkoutScreen.tsx
+import React, { useEffect } from 'react';
+import { View, Text, TouchableOpacity, TextInput, ScrollView } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
-
-interface Set {
-  previous: string;
-  kg: string;
-  reps: string;
-  confirmed: boolean;
-}
-
-interface Exercise {
-  name: string;
-  sets: Set[];
-  equipment: string;
-}
-
-interface Template {
-  id: number;
-  name: string;
-  exercises: number[];
-}
-
-interface APIExercise {
-  id: number;
-  name: string;
-  equipment: string;
-  description: string;
-  bodypart: string;
-  difficulty: string;
-  tags: string[];
-}
+import useWorkoutStore from '../../utils/store/useWorkoutStore';
 
 const WorkoutScreen = () => {
-  const [selectedTemplate, setSelectedTemplate] = useState<string>('');
-  const [exercises, setExercises] = useState<Exercise[]>([]);
-  const [workoutStarted, setWorkoutStarted] = useState(false);
-  const [selectedExercise, setSelectedExercise] = useState('');
-  const [templates, setTemplates] = useState<Template[]>([]);
-  const [availableExercises, setAvailableExercises] = useState<APIExercise[]>([]);
-
-  // Fetch exercises from API
-  const fetchExercises = async () => {
-    try {
-      const response = await fetch('http://10.0.2.2:8000/api/exercises/');
-      if (!response.ok) {
-        throw new Error('Network response was not ok');
-      }
-      const data = await response.json();
-      setAvailableExercises(data.results);
-    } catch (error) {
-      console.error('Error fetching exercises:', error);
-    }
-  };
-
-  // Fetch templates from API
-  const fetchTemplates = async () => {
-    try {
-      const response = await fetch('http://10.0.2.2:8000/api/templates/');
-      if (!response.ok) {
-        throw new Error('Network response was not ok');
-      }
-      const data = await response.json();
-      setTemplates(data.results);
-    } catch (error) {
-      console.error('Error fetching templates:', error);
-    }
-  };
+  const {
+    selectedTemplate,
+    exercises,
+    workoutStarted,
+    selectedExercise,
+    templates,
+    availableExercises,
+    fetchExercises,
+    fetchTemplates,
+    handleTemplateSelect,
+    setWorkoutStarted,
+    setSelectedExercise,
+    addExercise,
+    addSet,
+    updateSet,
+    removeExercise,
+    finishWorkout,
+    resetWorkout
+  } = useWorkoutStore();
 
   useEffect(() => {
     fetchExercises();
     fetchTemplates();
   }, []);
 
-  // Convert API exercises to dropdown format
   const exerciseOptions = availableExercises.map(exercise => ({
     label: `${exercise.name} (${exercise.equipment})`,
     value: exercise.id.toString(),
     equipment: exercise.equipment
   }));
 
-  const handleTemplateSelect = (templateId: string) => {
-    const template = templates.find(t => t.id.toString() === templateId);
-    if (template) {
-      setSelectedTemplate(templateId);
-      
-      // Convert template exercise IDs to full exercise objects
-      const templateExercises = template.exercises.map(exerciseId => {
-        const apiExercise = availableExercises.find(ex => ex.id === exerciseId);
-        if (apiExercise) {
-          return {
-            name: apiExercise.name,
-            equipment: apiExercise.equipment,
-            sets: [{ previous: '', kg: '', reps: '10', confirmed: false }]
-          };
-        }
-        return null;
-      }).filter((ex): ex is Exercise => ex !== null);
-
-      setExercises(templateExercises);
-    }
-  };
-
-  const addExercise = () => {
-    if (!selectedExercise) return;
-    
-    const exerciseExists = exercises.some(ex => ex.name === selectedExercise);
-    if (exerciseExists) {
-      Alert.alert('Exercise already added');
-      return;
-    }
-
-    const selectedApiExercise = availableExercises.find(ex => ex.id.toString() === selectedExercise);
-    if (selectedApiExercise) {
-      setExercises([...exercises, {
-        name: selectedApiExercise.name,
-        equipment: selectedApiExercise.equipment,
-        sets: [{ previous: '', kg: '', reps: '10', confirmed: false }]
-      }]);
-    }
-    setSelectedExercise('');
-  };
-
-  // Rest of the component remains the same
-  const addSet = (exerciseIndex: number) => {
-    const updatedExercises = [...exercises];
-    const lastSet = updatedExercises[exerciseIndex].sets[updatedExercises[exerciseIndex].sets.length - 1];
-    updatedExercises[exerciseIndex].sets.push({
-      previous: '',
-      kg: lastSet?.kg || '',
-      reps: '10',
-      confirmed: false
-    });
-    setExercises(updatedExercises);
-  };
-
-  const updateSet = (exerciseIndex: number, setIndex: number, field: keyof Set, value: string | boolean) => {
-    const updatedExercises = [...exercises];
-    updatedExercises[exerciseIndex].sets[setIndex][field] = value;
-    setExercises(updatedExercises);
-  };
-
-  const removeExercise = (index: number) => {
-    setExercises(exercises.filter((_, i) => i !== index));
-  };
-
-  const finishWorkout = async () => {
-    try {
-      // First, let's log what we're sending
-      const workoutData = {
-        template: selectedTemplate ? parseInt(selectedTemplate) : null,
-        workout_exercises: exercises.map((exercise, index) => ({
-          exercise: availableExercises.find(ex => ex.name === exercise.name)?.id,
-          order: index,
-          workout_sets: exercise.sets.map((set, setIndex) => ({
-            weight: parseFloat(set.kg) || 0,
-            reps: parseInt(set.reps) || 0,
-            completed: set.confirmed,
-            order: setIndex
-          }))
-        }))
-      };
-  
-      console.log('Sending workout data:', JSON.stringify(workoutData, null, 2));
-  
-      const response = await fetch('http://10.0.2.2:8000/api/workouts/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(workoutData)
-      });
-  
-      // Log the full response
-      const responseData = await response.json();
-      console.log('Response status:', response.status);
-      console.log('Response data:', responseData);
-  
-      if (!response.ok) {
-        throw new Error(JSON.stringify(responseData) || 'Failed to save workout');
-      }
-  
-      Alert.alert('Success', 'Workout saved successfully!');
-      setWorkoutStarted(false);
-      setExercises([]);
-      setSelectedTemplate('');
-  
-    } catch (error) {
-      console.error('Full error:', error);
-      // Show more detailed error message
-      Alert.alert(
-        'Error', 
-        typeof error.message === 'string' ? error.message : 'Failed to save workout. Check console for details.'
-      );
-    }
-  };
-      
   return (
     <ScrollView className="flex-1 bg-white">
       <View className="p-4">
@@ -309,11 +150,7 @@ const WorkoutScreen = () => {
             ))}
 
             <TouchableOpacity 
-              onPress={() => {
-                setWorkoutStarted(false);
-                setExercises([]);
-                setSelectedTemplate('');
-              }}
+              onPress={resetWorkout}
               className="bg-red-500 p-3 rounded-md mt-4"
             >
               <Text className="text-white text-center">Cancel Workout</Text>
