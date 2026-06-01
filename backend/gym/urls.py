@@ -25,7 +25,8 @@ urlpatterns = [
     path("api/", include("users.urls")),
     path("api/", include("exercises.urls")),
     path('api/', include('stats.urls')),
-    path('api/metamorphosis/', include('metamorphosis.urls')),
+    path('api/', include('stats.metamorphosis')),
+
     
 ]
 
